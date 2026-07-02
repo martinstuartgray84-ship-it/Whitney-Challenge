@@ -83,13 +83,29 @@ export function TapStage({
     onTap(pos);
   }
 
+  // Desktop: the space bar (or Enter) is the tap — precise and obvious.
+  useEffect(() => {
+    if (phase !== "playing") return;
+    const w: any = typeof window !== "undefined" ? window : null;
+    if (!w?.addEventListener) return;
+    const onKey = (e: any) => {
+      if (e.code === "Space" || e.key === " " || e.code === "Enter") {
+        e.preventDefault();
+        handleTap();
+      }
+    };
+    w.addEventListener("keydown", onKey);
+    return () => w.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   if (phase === "idle") {
     return (
       <View style={styles.center}>
         <Text style={styles.prompt}>{prompt}</Text>
         <Text style={styles.hint}>
           {mode === "score"
-            ? "Listen for the pause. Tap the instant the drum hits."
+            ? "Listen for the pause. Tap (or press the space bar) the instant the drum hits."
             : "Play your song and tap exactly when the drum drops. That sets the target."}
         </Text>
         <Button title="Play" onPress={start} testID="play-btn" />
@@ -97,9 +113,16 @@ export function TapStage({
     );
   }
 
-  // playing (or briefly done before parent advances): full-screen tap target
+  // playing (or briefly done before parent advances): full-screen tap target.
+  // onPressIn = finger/pointer down (best timing); onPress = mouse-click
+  // fallback for desktop. tappedRef makes the double-binding harmless.
   return (
-    <Pressable style={styles.tapZone} onPressIn={handleTap} testID="tap-zone">
+    <Pressable
+      style={styles.tapZone}
+      onPressIn={handleTap}
+      onPress={handleTap}
+      testID="tap-zone"
+    >
       <View style={styles.pulse}>
         <Text style={styles.tapText}>TAP</Text>
       </View>
