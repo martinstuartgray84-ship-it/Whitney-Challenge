@@ -3,7 +3,15 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { colors, space } from "../theme";
 import { Button, Title, Subtitle, Card } from "../ui";
 
-export function Home({ onStart }: { onStart: () => void }) {
+export function Home({
+  onStart,
+  savedSong,
+  onChangeSong,
+}: {
+  onStart: () => void;
+  savedSong?: string | null;
+  onChangeSong?: () => void;
+}) {
   return (
     <ScrollView
       contentContainerStyle={styles.container}
@@ -36,7 +44,27 @@ export function Home({ onStart }: { onStart: () => void }) {
         </Text>
       </Card>
 
+      {savedSong ? (
+        <Card style={{ borderColor: colors.gold }}>
+          <Text style={styles.h}>Your song is loaded</Text>
+          <Text style={styles.li} numberOfLines={1}>
+            🎵 {savedSong}
+          </Text>
+          <Text style={[styles.li, { color: colors.textMuted, fontSize: 13 }]}>
+            Set up once, remembered on this device — no reloading or re-timing.
+          </Text>
+        </Card>
+      ) : null}
+
       <Button title="Start" onPress={onStart} testID="start-btn" />
+      {savedSong && onChangeSong ? (
+        <Button
+          title="Change song"
+          variant="ghost"
+          onPress={onChangeSong}
+          testID="change-song-btn"
+        />
+      ) : null}
     </ScrollView>
   );
 }

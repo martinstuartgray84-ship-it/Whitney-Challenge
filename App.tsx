@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { SafeAreaView, StyleSheet } from "react-native";
+import { SafeAreaView, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { setAudioModeAsync } from "expo-audio";
 import { colors } from "./src/theme";
@@ -10,6 +10,7 @@ import { Round } from "./src/screens/Round";
 import { Results } from "./src/screens/Results";
 import type { AudioSource } from "./src/audio";
 import type { PlayerResult, Score } from "./src/timing";
+import { loadSavedSong, clearSavedSong } from "./src/songStore";
 
 type Screen = "home" | "source" | "setup" | "round" | "results";
 
@@ -19,11 +20,41 @@ export default function App() {
   const [players, setPlayers] = useState<string[]>([]);
   const [results, setResults] = useState<PlayerResult[]>([]);
   const [index, setIndex] = useState(0);
+  const [booted, setBooted] = useState(false);
 
   // Play through the iOS silent switch and keep audio active.
   useEffect(() => {
     setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
   }, []);
+
+  // Auto-load a previously saved song (one-time setup persists on-device).
+  useEffect(() => {
+    loadSavedSong()
+      .then((saved) => {
+        if (saved) {
+          setSource({
+            kind: "file",
+            label: saved.meta.name,
+            uri: saved.uri,
+            dropMs: saved.meta.dropMs,
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => setBooted(true));
+  }, []);
+
+  // A ready-to-play saved song = a file source with a known drop time.
+  const savedSong =
+    source && source.kind === "file" && source.dropMs != null
+      ? source.label
+      : null;
+
+  async function changeSong() {
+    await clearSavedSong().catch(() => {});
+    setSource(null);
+    setScreen("source");
+  }
 
   function beginGame(names: string[]) {
     setPlayers(names);
@@ -53,7 +84,15 @@ export default function App() {
   return (
     <SafeAreaView style={styles.root}>
       <StatusBar style="light" />
-      {screen === "home" && <Home onStart={() => setScreen("source")} />}
+      {!booted && <View style={styles.root} />}
+
+      {booted && screen === "home" && (
+        <Home
+          savedSong={savedSong}
+          onStart={() => setScreen(savedSong ? "setup" : "source")}
+          onChangeSong={changeSong}
+        />
+      )}
 
       {screen === "source" && (
         <SourcePick
